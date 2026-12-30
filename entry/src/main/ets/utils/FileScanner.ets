@@ -85,18 +85,18 @@ class FileScannerImpl {
     return ''
   }
 
-  /** 读取所选文件文本（fd 方式读入缓冲，规避 uri 授权时效；本 SDK readTextSync 不支持 fd） */
+  /** 通过文件描述符读取选择器返回的 URI，按 UTF-8 解码。 */
   async readTextFromUri(uri: string): Promise<string> {
-    const file = fs.openSync(uri, fs.OpenMode.READ_ONLY)
+    const file: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY)
     try {
-      const stat = fs.statSync(file.fd)
-      const buf = new ArrayBuffer(stat.size)
-      fs.readSync(file.fd, buf)
-      const decoder = new util.TextDecoder('utf-8')
+      const stat: fs.Stat = await fs.stat(file.fd)
+      const buf: ArrayBuffer = new ArrayBuffer(stat.size)
+      await fs.read(file.fd, buf)
+      const decoder: util.TextDecoder = new util.TextDecoder('utf-8')
       return decoder.decodeToString(new Uint8Array(buf))
     } finally {
       try {
-        fs.closeSync(file.fd)
+        await fs.close(file.fd)
       } catch (ignored) {
         // ignore
       }
